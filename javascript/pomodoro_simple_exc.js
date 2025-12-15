@@ -3,7 +3,7 @@ let remaining = duration;
 let interval = null;
 let beepInterval = null;
 let countUpInterval = null;
-let stateTimer = 'idle';
+let stateTimer = 'idle'; 
 let currentMode = 'idle';
 let workCount = 0;
 
@@ -139,3 +139,4 @@ resetBtn.addEventListener('click', () => {
   updateDisplay(remaining)
 })
 
+// akan melakukan perubahan cara penulisan code menjadi lebih efektif dan elegen
