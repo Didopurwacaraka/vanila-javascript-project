@@ -1,12 +1,41 @@
+// ============================
+// 1. STATE, MODE, CONFIG
+// ============================
+const STATE = {
+  IDLE: 'idle',
+  RUNNING: 'running',
+  PAUSE: 'pause',
+  OVERTIME : 'overtime'
+};
+
+const MODE = {
+  IDLE : 'idle',
+  WORK : 'work',
+  SHORT : 'short',
+  LONG : 'long'
+};
+const DURATIONS = {
+  [MODE.WORK] : 0.1 * 60,
+  [MODE.SHORT] : 5 * 60,
+  [MODE.LONG] : 15 * 60
+};
+
+// ============================
+// 3. RUNTIME VARIABLES
+// ============================
 let duration = 0.1 * 60;
 let remaining = duration;
+
 let interval = null;
 let beepInterval = null;
 let countUpInterval = null;
-let stateTimer = 'idle'; 
-let currentMode = 'idle';
+
+let timerState = STATE.IDLE; 
+let currentMode = MODE.IDLE;
+
 let workCount = 0;
 
+// DOM ELEMENTS
 const timerLabel = document.getElementById('timer');
 const startBtn = document.getElementById('start');
 const pauseBtn = document.getElementById('pause');
@@ -31,21 +60,13 @@ function updateDisplay(seconds = remaining) {
 // START TIMER FUNCTION
 function startTimer() {
   if (interval) return;
+
   interval = setInterval(() => {
     remaining--
     updateDisplay();
-    if(remaining <= 0) {
-      stopAllIntervals();
-      beepInterval = setInterval(() => {
-        beepSound.play();
-      },1000)
 
-      if (currentMode === 'work') {
-        workCount++
-        totalCount.textContent = workCount;
-      }
-      stateTimer = 'idle';
-      startCountUp();
+    if(remaining <= 0) {
+      handleTimerFinish()
     }
   },1000)
 }
@@ -60,35 +81,31 @@ function startCountUp() {
   },1000)
 }
 
-// MODES FUNCTIONS
-// WORK MODE FUNCTION
-function workMode() {
-  if (currentMode !== 'idle') return;
-  currentMode = 'work';
-  duration = 0.1 * 60;
-  remaining = duration;
-  updateDisplay(remaining);
-  stateTimer = 'idle';
+function handleTimerFinish() {
+  stopAllIntervals();
+
+  if (currentMode === MODE.WORK) {
+    workCount++;
+    totalCount.textContent = workCount;
+  }
+
+  beepInterval = setInterval(() => beepSound.play(), 1000);
+
+  timerState = STATE.OVERTIME;
+  startCountUp();
 }
 
-// SHORT MODE FUNCTION
-function shortMode() {
-  if (currentMode !== 'idle') return;
-  currentMode = 'short';
-  duration = 5 * 60;
-  remaining = duration;
-  updateDisplay(remaining);
-  stateTimer = 'idle';
-}
 
-// LONG MODE FUNCTION
-function longMode() {
-  if (currentMode !== 'idle') return;
-  currentMode = 'long';
-  duration = 15 * 60;
+// 7. MODE SELECTION
+// ============================
+function setMode(mode) {
+  if (timerState !== STATE.IDLE) return;
+
+  currentMode = mode;
+  duration = DURATIONS[mode];
   remaining = duration;
-  updateDisplay(remaining);
-  stateTimer = 'idle';
+
+  updateDisplay();
 }
 
 // STOP ALL INTERVALS FUNCTION 
@@ -101,31 +118,31 @@ function stopAllIntervals() {
 }
 
 // EVENTS MODE
-modeWork.addEventListener('click', workMode);
-modeShort.addEventListener('click', shortMode);
-modeLong.addEventListener('click', longMode);
+modeWork.addEventListener('click', () => setMode(MODE.WORK));
+modeShort.addEventListener('click', () => setMode(MODE.SHORT));
+modeLong.addEventListener('click', () => setMode(MODE.LONG));
 
 
 // EVENTS MAIN
 startBtn.addEventListener('click', () => {
-  if (stateTimer !== 'idle') return;
-  if (currentMode == 'idle') return;
+  if (timerState !== STATE.IDLE) return;
+  if (currentMode == MODE.IDLE) return;
 
-  stateTimer = 'running';
+  timerState = STATE.RUNNING;
   startTimer()
 })
 
 pauseBtn.addEventListener('click', () => {
-  if (stateTimer == 'running') {
+  if (timerState == STATE.RUNNING) {
     // pause
-    stateTimer = 'pause';
+    timerState = STATE.PAUSE;
     pauseBtn.textContent = 'resume';
     stopAllIntervals()
     return;
   }
-  if (stateTimer == 'pause') {
+  if (timerState == STATE.PAUSE) {
     // resume
-    stateTimer = 'running';
+    timerState = STATE.RUNNING;
     pauseBtn.textContent = 'pause';
     startTimer()
   }
@@ -133,10 +150,14 @@ pauseBtn.addEventListener('click', () => {
 
 resetBtn.addEventListener('click', () => {
   stopAllIntervals();
-  stateTimer = 'idle';
+  timerState = STATE.IDLE;
+  currentMode = MODE.IDLE;
   remaining = duration;
+
   pauseBtn.textContent = 'pause';
   updateDisplay(remaining)
 })
+
+updateDisplay();
 
 // akan melakukan perubahan cara penulisan code menjadi lebih efektif dan elegen
